@@ -66,3 +66,30 @@ def test_exclude_matching_preserves_dot_directories():
     assert config.is_excluded("./.venv/lib/python3.13/site.py")
     assert config.is_excluded(".git/objects/example")
     assert not config.is_excluded("src/python_scanner/cli.py")
+
+
+from python_scanner.analyzers.dependencies import DependencyAnalyzer
+
+
+def test_import_statements_are_analyzed_without_attribute_errors(tmp_path: Path):
+    source = tmp_path / "sample.py"
+    source.write_text(
+        "import requests\\nimport yaml.helpers\\nfrom rich.console import Console\\n",
+        encoding="utf-8",
+    )
+
+    findings = DependencyAnalyzer().analyze_project(tmp_path, [source])
+
+    assert {item.message for item in findings} == {
+        "Import 'requests' was not found in supported requirements manifests.",
+        "Import 'yaml' was not found in supported requirements manifests.",
+        "Import 'rich' was not found in supported requirements manifests.",
+    }
+
+
+def test_declared_dependencies_are_not_reported(tmp_path: Path):
+    source = tmp_path / "sample.py"
+    source.write_text("import requests\\n", encoding="utf-8")
+    (tmp_path / "requirements.txt").write_text("requests>=2.0\\n", encoding="utf-8")
+
+    assert DependencyAnalyzer().analyze_project(tmp_path, [source]) == []

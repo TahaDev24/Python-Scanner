@@ -18,7 +18,7 @@ STANDARD_LIBRARY = {
 
 
 def _distribution_name(line: str) -> str | None:
-    match = re.match(r"\s*([A-Za-z0-9_.-]+)", line)
+    match = re.match(r"\\s*([A-Za-z0-9_.-]+)", line)
     return match.group(1).lower().replace("_", "-") if match else None
 
 
@@ -44,10 +44,14 @@ class DependencyAnalyzer:
             except (OSError, UnicodeError, SyntaxError):
                 continue
             for node in ast.walk(tree):
-                module = node.name if isinstance(node, ast.Import) else (
-                    node.module if isinstance(node, ast.ImportFrom) else None
-                )
-                if module:
+                if isinstance(node, ast.Import):
+                    modules = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    modules = [node.module] if node.module else []
+                else:
+                    continue
+
+                for module in modules:
                     top = module.split(".")[0]
                     if top not in STANDARD_LIBRARY:
                         imported.setdefault(top.lower().replace("_", "-"), set()).add(
