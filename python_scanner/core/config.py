@@ -25,7 +25,9 @@ class ScannerConfig:
     exclude: list[str] = field(default_factory=lambda: DEFAULT_EXCLUDES.copy())
 
     def is_excluded(self, relative_path: str) -> bool:
-        normalized = relative_path.replace("\\", "/").lstrip("./")
+        normalized = relative_path.replace("\\", "/")
+        while normalized.startswith("./"):
+            normalized = normalized[2:]
         return any(fnmatch.fnmatch(normalized, pattern) for pattern in self.exclude)
 
     @classmethod

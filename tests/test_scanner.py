@@ -8,7 +8,7 @@ from python_scanner.core.scoring import calculate_scores
 
 def test_scans_python_file_and_reports_mutable_default(tmp_path: Path):
     source = tmp_path / "sample.py"
-    source.write_text("def collect(items=[]):\n    return items\n", encoding="utf-8")
+    source.write_text("def collect(items=[]):\\n    return items\\n", encoding="utf-8")
     result = Scanner().scan(source)
     assert result.scanned_files == 1
     assert any(item.rule_id == "QLT002" for item in result.findings)
@@ -17,7 +17,7 @@ def test_scans_python_file_and_reports_mutable_default(tmp_path: Path):
 
 def test_syntax_error_is_reported(tmp_path: Path):
     source = tmp_path / "broken.py"
-    source.write_text("def broken(:\n    pass\n", encoding="utf-8")
+    source.write_text("def broken(:\\n    pass\\n", encoding="utf-8")
     result = Scanner().scan(source)
     assert any(item.rule_id == "SYN001" for item in result.findings)
 
@@ -25,7 +25,7 @@ def test_syntax_error_is_reported(tmp_path: Path):
 def test_excluded_directory_is_skipped(tmp_path: Path):
     hidden = tmp_path / ".venv" / "lib.py"
     hidden.parent.mkdir()
-    hidden.write_text("x = 1\n", encoding="utf-8")
+    hidden.write_text("x = 1\\n", encoding="utf-8")
     result = Scanner().scan(tmp_path)
     assert result.scanned_files == 0
     assert result.skipped_files == 1
@@ -44,7 +44,7 @@ def test_score_is_bounded():
 
 def test_invalid_config_value_is_rejected(tmp_path: Path):
     config_file = tmp_path / ".python-scanner.toml"
-    config_file.write_text("[scanner]\nmax_files = 0\n", encoding="utf-8")
+    config_file.write_text("[scanner]\\nmax_files = 0\\n", encoding="utf-8")
     try:
         ScannerConfig.from_file(config_file)
     except ValueError as exc:
@@ -54,7 +54,15 @@ def test_invalid_config_value_is_rejected(tmp_path: Path):
 
 
 def test_local_import_cycle_is_reported(tmp_path: Path):
-    (tmp_path / "alpha.py").write_text("import beta\n", encoding="utf-8")
-    (tmp_path / "beta.py").write_text("import alpha\n", encoding="utf-8")
+    (tmp_path / "alpha.py").write_text("import beta\\n", encoding="utf-8")
+    (tmp_path / "beta.py").write_text("import alpha\\n", encoding="utf-8")
     result = Scanner().scan(tmp_path)
     assert any(item.rule_id == "ARC001" for item in result.findings)
+
+
+def test_exclude_matching_preserves_dot_directories():
+    config = ScannerConfig()
+    assert config.is_excluded(".venv/lib/python3.13/site.py")
+    assert config.is_excluded("./.venv/lib/python3.13/site.py")
+    assert config.is_excluded(".git/objects/example")
+    assert not config.is_excluded("src/python_scanner/cli.py")
