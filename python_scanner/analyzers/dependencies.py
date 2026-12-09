@@ -18,7 +18,7 @@ STANDARD_LIBRARY = {
 
 
 def _distribution_name(line: str) -> str | None:
-    match = re.match(r"\\s*([A-Za-z0-9_.-]+)", line)
+    match = re.match(r"\s*([A-Za-z0-9_.-]+)", line)
     return match.group(1).lower().replace("_", "-") if match else None
 
 
