@@ -5,6 +5,7 @@ from python_scanner.core.engine import Scanner
 from python_scanner.core.models import Finding
 from python_scanner.core.scoring import calculate_scores
 from python_scanner.cli import main
+from python_scanner.analyzers.dependencies import DependencyAnalyzer
 
 
 def test_scans_python_file_and_reports_mutable_default(tmp_path: Path):
@@ -68,8 +69,6 @@ def test_exclude_matching_preserves_dot_directories():
     assert config.is_excluded(".git/objects/example")
     assert not config.is_excluded("src/python_scanner/cli.py")
 
-
-from python_scanner.analyzers.dependencies import DependencyAnalyzer
 
 
 def test_import_statements_are_analyzed_without_attribute_errors(tmp_path: Path):
