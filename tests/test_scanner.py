@@ -4,6 +4,7 @@ from python_scanner.core.config import ScannerConfig
 from python_scanner.core.engine import Scanner
 from python_scanner.core.models import Finding
 from python_scanner.core.scoring import calculate_scores
+from python_scanner.cli import main
 
 
 def test_scans_python_file_and_reports_mutable_default(tmp_path: Path):
@@ -93,3 +94,16 @@ def test_declared_dependencies_are_not_reported(tmp_path: Path):
     (tmp_path / "requirements.txt").write_text("requests>=2.0\n", encoding="utf-8")
 
     assert DependencyAnalyzer().analyze_project(tmp_path, [source]) == []
+
+
+def test_cli_repeatable_exclude_patterns_filter_scan(tmp_path: Path, capsys):
+    (tmp_path / "app.py").write_text("value = 1\\n", encoding="utf-8")
+    generated = tmp_path / "generated"
+    generated.mkdir()
+    (generated / "build.py").write_text("value = 2\\n", encoding="utf-8")
+
+    exit_code = main([str(tmp_path), "--exclude", "generated/**"])
+    output = capsys.readouterr().out
+
+    assert exit_code == 0
+    assert "Files scanned: 1" in output

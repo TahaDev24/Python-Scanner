@@ -21,6 +21,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
     parser.add_argument("--output", help="Write the report to this path")
     parser.add_argument("--config", help="Path to a .python-scanner.toml configuration file")
+    parser.add_argument("--exclude", action="append", default=[], metavar="GLOB", help="Exclude matching paths (repeatable; adds to configured exclusions)")
     parser.add_argument("--max-files", type=int, help="Maximum number of Python files to inspect")
     parser.add_argument("--max-file-size", type=int, help="Maximum source file size in bytes")
     parser.add_argument("--max-line-length", type=int, help="Configured line length threshold")
@@ -40,6 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         config_path = config_path.parent / ".python-scanner.toml"
     try:
         config = ScannerConfig.from_file(config_path)
+        config.exclude.extend(args.exclude)
         for key in ("max_files", "max_file_size", "max_line_length"):
             value = getattr(args, key)
             if value is not None:
