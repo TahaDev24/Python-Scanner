@@ -13,7 +13,7 @@ def to_json(result: ScanResult, *, indent: int = 2) -> str:
 
 def to_sarif(result: ScanResult, *, indent: int = 2) -> str:
     """Serialize findings as SARIF 2.1.0 for code-scanning integrations."""
-    rules: dict[str, dict[str, str]] = {}
+    rules: dict[str, dict[str, Any]] = {}
     results: list[dict[str, Any]] = []
     level_by_severity = {
         "critical": "error",
